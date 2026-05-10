@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Warriors | Pro Terminal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #050505;
+            --card-bg: rgba(20, 20, 30, 0.85);
+            --neon-blue: #00f3ff;
+            --neon-green: #00ff9d;
+            --neon-red: #ff0055;
+            --neon-yellow: #ffee00;
+            --text-main: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Rajdhani', sans-serif;
+            background-image: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #000000 100%);
+            min-height: 100vh;
+        }
+
+        h1, h2, h3, h4, .navbar-brand {
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: white !important;
+        }
+
+        .btn-glow-green {
+            background: tranwsparent;
+            color: var(--neon-green);
+            border: 2px solid var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .btn-glow-green:hover {
+            background: var(--neon-green);
+            color: black;
+            box-shadow: 0 0 20px var(--neon-green);
+        }
+
+        .btn-glow-red {
+            background: transparent;
+            color: var(--neon-red);
+            border: 2px solid var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red);
+            font-weight: bold;
+        }
+        .btn-glow-red:hover {
+            background: var(--neon-red);
+            color: white;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.8) !important;
+            border-bottom: 1px solid var(--neon-blue);
+            z-index: 1000;
+        }
+        .navbar-brand {
+            color: var(--neon-blue) !important;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* ── MARKET PULSE BANNER ── */
+        .pulse-banner {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #1a1a2a;
+            border-radius: 12px;
+            padding: 16px 24px;
+            margin-bottom: 24px;
+        }
+        .pulse-index-card { display: flex; align-items: center; gap: 18px; }
+        .pulse-info { flex: 1; }
+        .pulse-label { font-family: 'Orbitron', sans-serif; font-size: 0.7em; letter-spacing: 3px; color: #888; }
+        .pulse-price { font-family: 'Orbitron', sans-serif; font-size: 1.5em; font-weight: 700; line-height: 1.1; }
+        .pulse-change { font-size: 0.95em; font-weight: bold; margin-top: 2px; }
+        .pulse-actions { display: flex; flex-direction: column; gap: 6px; }
+        .pulse-actions button { font-size: 0.75em; padding: 4px 12px; font-weight: bold; }
+        canvas.sparkline { display: block; }
+
+        .sector-header {
+            width: 100%;
+            padding: 8px 14px;
+            margin: 20px 0 14px 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78em;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            border-left: 4px solid var(--neon-blue);
+            color: var(--neon-blue);
+            background: rgba(0, 243, 255, 0.05);
+            border-radius: 0 6px 6px 0;
+        }
+        .stock-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .stock-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(0, 243, 255, 0.2); }
+        .stock-sector-tag { font-size: 0.7em; color: #666; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+
+        .offcanvas {
+            background-color: rgba(10, 10, 15, 0.96) !important;
+            border-left: 2px solid var(--neon-blue);
+            color: white;
+        }
+
+        .news-item { border-left: 3px solid var(--neon-blue); background: rgba(0, 243, 255, 0.06); margin-bottom: 14px; padding: 10px; border-radius: 4px; }
+        .news-item.bullish { border-left-color: var(--neon-green); background: rgba(0,255,157,0.05); }
+        .news-item.bearish { border-left-color: var(--neon-red); background: rgba(255,0,85,0.05); }
+        .news-item.neutral { border-left-color: var(--neon-yellow); background: rgba(255,238,0,0.04); }
+
+        .sentiment-badge { display: inline-block; font-size: 0.7em; font-weight: bold; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .badge-bullish { background: rgba(0,255,157,0.15); color: var(--neon-green); border: 1px solid var(--neon-green); }
+        .badge-bearish { background: rgba(255,0,85,0.15); color: var(--neon-red); border: 1px solid var(--neon-red); }
+        .badge-neutral { background: rgba(255,238,0,0.15); color: var(--neon-yellow); border: 1px solid var(--neon-yellow); }
+
+        .news-ticker-tag { font-size: 0.75em; font-weight: bold; color: var(--neon-blue); font-family: 'Orbitron', sans-serif; }
+        .news-time { font-size: 0.75em; color: #777; float: right; }
+        .news-headline { display: block; margin-top: 5px; font-size: 0.93em; color: #ddd; }
+
+        .table { color: white; border-color: #333; }
+        .table thead { color: var(--neon-blue); }
+        .table-hover tbody tr:hover { background: rgba(0,243,255,0.05); }
+
+        .nav-tabs { border-bottom: 1px solid var(--neon-blue); }
+        .nav-link { color: #aaa; border: none; }
+        .nav-link.active {
+            background: transparent !important;
+            color: var(--neon-blue) !important;
+            border-bottom: 3px solid var(--neon-blue) !important;
+            font-weight: bold;
+        }
+        .nav-link:hover { color: var(--neon-blue); }
+
+        .profit { color: var(--neon-green); font-weight: bold; }
+        .loss { color: var(--neon-red); font-weight: bold; }
+
+        .blink { animation: blinker 1.5s linear infinite; color: var(--neon-red); }
+        @keyframes blinker { 50% { opacity: 0; } }
+
+        .user-highlight { background-color: rgba(0, 243, 255, 0.15) !important; border-left: 3px solid var(--neon-blue) !important; }
+        .you-indicator { color: var(--neon-blue); font-weight: bold; font-size: 0.8em; margin-left: 5px; }
+
+        #game-screen { padding-top: 80px; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-blue); }
+
+        /* ── CHARTS TAB ── */
+        .chart-mini {
+            cursor: pointer;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 12px;
+            background: rgba(0,0,0,0.35);
+            transition: 0.2s ease;
+        }
+        .chart-mini:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 14px rgba(0,243,255,0.12);
+        }
+        .chart-mini .mini-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82em;
+            letter-spacing: 1px;
+            color: #ddd;
+            margin-bottom: 6px;
+        }
+        .chart-mini .mini-sub {
+            font-size: 0.75em;
+            color: #666;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+    <div class="container">
+        <a class="navbar-brand" href="#">Stock Warriors</a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="navbar-text d-none d-md-block" id="user-display" style="color: var(--neon-blue);"></span>
+            
+            <!-- TOP NAVBAR BUTTONS -->
+            <button class="btn btn-outline-info btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#rulebookModal">📖 RULEBOOK</button>
+            <button class="btn btn-outline-warning btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#newsSidebar" onclick="fetchLiveNews(false)">📰 LIVE NEWS <span class="blink">●</span></button>
+            <button class="btn btn-outline-success btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#historyModal" onclick="fetchTradeHistory()">📜 HISTORY</button>
+            <button class="btn btn-sm btn-outline-light" onclick="logout()">LOGOUT</button>
+        </div>
+    </div>
+</nav>
+
+<!-- NEWS SIDEBAR -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="newsSidebar" style="width:390px;">
+    <div class="offcanvas-header border-bottom border-secondary">
+        <h5 class="offcanvas-title" style="color: var(--neon-yellow);">⚡ MARKET INTELLIGENCE</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="d-grid gap-2 mb-3">
+            <button class="btn btn-sm btn-outline-info" onclick="fetchLiveNews(true)">🔄 FORCE REFRESH</button>
+        </div>
+        <div class="d-flex gap-2 mb-3 justify-content-center">
+            <span class="sentiment-badge badge-bullish">🟢 Bullish</span>
+            <span class="sentiment-badge badge-bearish">🔴 Bearish</span>
+            <span class="sentiment-badge badge-neutral">🟡 Neutral</span>
+        </div>
+        <div id="news-feed-content"><p class="text-center text-muted mt-4">Connecting to satellite feed...</p></div>
+    </div>
+</div>
+
+    <!-- LOGIN SCREEN -->
+    <div class="container d-flex align-items-center justify-content-center" style="height:100vh;" id="login-screen">
+        <div class="card p-5" style="width:400px; box-shadow:0 0 30px rgba(0,243,255,0.2);">
+            <h2 class="text-center mb-4" style="color:var(--neon-blue); font-family: 'Orbitron', sans-serif;">STOCK WARRIORS</h2>
+            
+            <!-- Helpful Instruction Box -->
+            <div class="text-center mb-4 p-3" style="background: rgba(0, 243, 255, 0.05); border: 1px solid rgba(0, 243, 255, 0.2); border-radius: 8px;">
+                <p style="color: var(--neon-blue); font-size: 0.9em; font-weight: bold; margin-bottom: 5px;">
+                    TERMINAL ACCESS
+                </p>
+                <p style="color: #aaa; font-size: 0.85em; margin: 0; line-height: 1.4;">
+                    <strong>New Players:</strong> Type a username and a simple password (e.g., '123'), then click <strong>SIGN UP</strong>.<br><br>
+                    <strong>Returning:</strong> Enter your details and click <strong>LOGIN</strong> to deploy your capital.
+                </p>
+            </div>
+
+            <div class="mb-3">
+                <input type="text" id="username" class="form-control bg-dark text-white" placeholder="USERNAME" style="border-color:var(--neon-blue);">
+            </div>
+            <div class="mb-4">
+                <input type="password" id="password" class="form-control bg-dark text-white" placeholder="PASSWORD" style="border-color:var(--neon-blue);">
+            </div>
+            
+            <button class="btn btn-glow-green w-100 mb-3 text-white" style="font-weight: bold;" onclick="login()">LOGIN</button>
+            <button class="btn btn-outline-secondary w-100" onclick="signup()">SIGN UP</button>
+        </div>
+    </div>
+
+<!-- GAME SCREEN -->
+<div class="container" id="game-screen" style="display:none;">
+
+    <!-- MARKET PULSE BANNER -->
+    <div class="pulse-banner" id="pulse-banner">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span style="font-family:'Orbitron',sans-serif; font-size:0.72em; letter-spacing:3px; color:#555;">
+                📡 MARKET PULSE — LIVE INDICES
+            </span>
+            <div>
+                <span class="text-white small me-3"><span class="blink">●</span> LIVE</span>
+                <button class="btn btn-sm btn-glow-green" onclick="refreshData()">SYNC NOW</button>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="pulse-index-card" style="background:rgba(0,243,255,0.04); border:1px solid rgba(0,243,255,0.15); border-radius:10px; padding:14px;">
+                    <div class="pulse-info">
+                        <div class="pulse-label">NIFTY 50</div>
+                        <div class="pulse-price" id="nifty-price" style="color:var(--neon-blue);">Loading...</div>
+                        <div class="pulse-change" id="nifty-change">—</div>
+                    </div>
+                    <canvas id="nifty-chart" class="sparkline" width="110" height="50"></canvas>
+                    <div class="pulse-actions">
+                        <button class="btn btn-sm btn-glow-green" onclick="buyStock('NIFTYBEES.NS')">BUY ETF</button>
+                        <button class="btn btn-sm btn-outline-secondary text-white" onclick="showStockInfo('NIFTYBEES.NS')">INFO</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="pulse-index-card" style="background:rgba(255,238,0,0.04); border:1px solid rgba(255,238,0,0.15); border-radius:10px; padding:14px;">
+                    <div class="pulse-info">
+                        <div class="pulse-label">BANK NIFTY</div>
+                        <div class="pulse-price" id="bank-price" style="color:var(--neon-yellow);">Loading...</div>
+                        <div class="pulse-change" id="bank-change">—</div>
+                    </div>
+                    <canvas id="bank-chart" class="sparkline" width="110" height="50"></canvas>
+                    <div class="pulse-actions">
+                        <button class="btn btn-sm btn-glow-green" onclick="buyStock('HDFCBANK.NS')">BUY HDFC</button>
+                        <button class="btn btn-sm btn-outline-secondary text-white" onclick="showStockInfo('IDFCFIRSTB.NS')">INFO</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABS -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#market">LIVE MARKET</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#portfolio">PORTFOLIO</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#charts" onclick="openChartsTab(false)">📈 CHARTS</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#leaderboard" onclick="fetchLeaderboard()">🏆 LEADERBOARD</a></li>
+    </ul>
+
+    <div class="tab-content">
+
+        <!-- MARKET TAB -->
+        <div class="tab-pane fade show active" id="market">
+            <div id="market-list"></div>
+        </div>
+
+        <!-- PORTFOLIO TAB -->
+        <div class="tab-pane fade" id="portfolio">
+            <div class="card p-4 mb-4" style="background: rgba(0,0,0,0.6); border: 1px solid #444;">
+                <div class="row text-center align-items-center">
+                    <div class="col-md-4 border-end border-secondary mb-3 mb-md-0 pb-3 pb-md-0">
+                        <h6 class="text-white mb-2" style="letter-spacing: 1px; font-size:0.75em;">TOTAL NET WORTH</h6>
+                        <h2 id="dash-networth" style="color: rgb(0, 0, 0); margin: 0;">₹0.00</h2>
+                        <div style="font-size: 0.8em; color: #ffffff; margin-top: 5px;">CASH: <span id="dash-cash">₹0.00</span></div>
+                    </div>
+                    <div class="col-md-4 border-end border-secondary mb-3 mb-md-0 pb-3 pb-md-0">
+                        <h6 class="text-white mb-2" style="letter-spacing: 1px; font-size:0.75em;">REALISED P&L (BOOKED)</h6>
+                        <div id="dash-realised"></div>
+                        <div style="font-size: 0.8em; color: #ffffff; margin-top: 5px;">Profit locked from past trades</div>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-white mb-2" style="letter-spacing: 1px; font-size:0.75em;">UNREALISED P&L (LIVE)</h6>
+                        <div id="dash-unrealised"></div>
+                        <div style="font-size: 0.8em; color: #ffffff; margin-top: 5px;">Current profit/loss on active stocks</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card p-3">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+    <thead>
+        <tr>
+            <th>ASSET</th>
+            <th>QTY</th>
+            <th>AVG PRICE<br><small style="color:#000000;font-size:0.75em;">(TOTAL INVESTED)</small></th>
+            <th>LIVE PRICE<br><small style="color:#fffefe;font-size:0.75em;">(CURRENT VALUE)</small></th>
+            <th>PROFIT/LOSS</th>
+            <th>ACTION</th>
+        </tr>
+    </thead>
+    <tbody id="portfolio-list"></tbody>
+</table>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHARTS TAB -->
+        <div class="tab-pane fade" id="charts">
+            <div class="card p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 style="color: var(--neon-blue); margin:0;">CHARTS — MINI ICONS</h4>
+                    <button class="btn btn-sm btn-outline-info" onclick="openChartsTab(true)">REFRESH ICONS</button>
+                </div>
+                <div id="charts-grid" class="row g-3 mt-2">
+                    <div class="text-center text-muted py-4">Open this tab to load mini charts…</div>
+                </div>
+            </div>
+
+            <div class="card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <h4 id="bigchart-title" style="color: var(--neon-yellow); margin:0;">Select a stock</h4>
+                        <small id="bigchart-subtitle" style="color:#777;">Click any mini chart above to view last 7 days.</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button id="bigchart-buy"  class="btn btn-sm btn-glow-green" disabled>BUY</button>
+                        <button id="bigchart-sell" class="btn btn-sm btn-glow-red"   disabled>SELL</button>
+                        <button id="bigchart-info" class="btn btn-sm btn-outline-secondary text-white" disabled>INFO</button>
+                    </div>
+                </div>
+
+                <div style="background: rgba(0,0,0,0.35); border:1px solid #222; border-radius: 12px; padding: 12px; min-height: 220px;">
+                    <div id="bigchart-loading" class="text-center text-muted" style="padding-top:40px;">Waiting for selection…</div>
+                    <canvas id="bigchart-canvas" height="140" style="display:none;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEADERBOARD TAB -->
+        <div class="tab-pane fade" id="leaderboard">
+            <div class="card p-3" style="border: 1px solid var(--neon-blue);">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 style="color: var(--neon-blue); margin: 0;">WARRIOR RANKINGS</h4>
+                    <small id="leaderboard-time" style="color: #777;"></small>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--neon-blue);">
+                                <th>RANK</th><th>WARRIOR</th><th>TITLE</th>
+                                <th>NET WORTH</th><th>TOTAL GAIN</th><th>GAIN %</th>
+                                <th>TOP ASSET</th><th>TRADES</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-list">
+                            <tr><td colspan="8" class="text-center text-muted py-4">Fetching rankings...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- Trade History Modal -->
+<div class="modal fade" id="historyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" style="background: var(--card-bg); border: 1px solid var(--neon-blue); color: white;">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title" style="color: var(--neon-blue); font-family: 'Orbitron';">📜 TRADE LEDGER</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover mb-0" style="background: transparent;">
+                        <thead style="position: sticky; top: 0; background: #0a0a14; z-index: 1;">
+                            <tr style="border-bottom: 2px solid var(--neon-blue);">
+                                <th style="padding-left: 15px;">DATE / TIME</th>
+                                <th>ACTION</th>
+                                <th>ASSET</th>
+                                <th>QTY</th>
+                                <th>EXECUTION PRICE</th>
+                                <th>TOTAL VALUE</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-list">
+                            <tr><td colspan="6" class="text-center text-muted py-4">Loading history...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button class="btn btn-sm btn-outline-info w-100" onclick="fetchTradeHistory()">REFRESH LEDGER</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Welcome -->
+    <div class="modal fade" id="welcomeModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background: var(--card-bg); border: 1px solid var(--neon-blue); color: white;">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" style="color: var(--neon-yellow); font-family: 'Orbitron';">ATTENTION WARRIOR</h5>
+                </div>
+                <div class="modal-body text-center">
+                    <!-- DYNAMIC MARKET STATUS MESSAGE WILL APPEAR HERE -->
+                    <div id="market-status-box" class="p-3 mb-4 rounded" style="background: rgba(0,0,0,0.5); border-left: 4px solid gray;">
+                        <h6 id="market-status-title" style="margin: 0; font-family: 'Orbitron';">CHECKING MARKET STATUS...</h6>
+                        <p id="market-status-text" style="font-size: 0.85em; color: #aaa; margin-top: 5px; margin-bottom: 0;"></p>
+                    </div>
+
+                    <p>Trading without a strategy is just gambling.</p>
+                    <p>Read the rulebook before deploying your capital.</p>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-glow-green w-100" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#rulebookModal">READ RULEBOOK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Rulebook -->
+<div class="modal fade" id="rulebookModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content" style="background: var(--card-bg); border: 1px solid var(--neon-green); color: white;">
+            <div class="modal-header border-secondary">
+                <div>
+                    <h5 class="modal-title" style="color: var(--neon-green); font-family: 'Orbitron';">📖 OFFICIAL RULEBOOK</h5>
+                    <small id="page-indicator" style="color: #777; font-size: 0.75em; letter-spacing: 2px;">PAGE 1 OF 2</small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <div id="rulebook-page-1">
+                    <h6 style="color: var(--neon-blue);">⏰ 1. TRADING HOURS</h6>
+                    <p>Market open: <b>09:30 AM – 03:30 PM IST</b>.</p>
+
+                    <h6 style="color: var(--neon-blue);" class="mt-3">🎯 2. OBJECTIVE</h6>
+                    <p>Start with <b>₹1,00,000</b>. Maximize Total Net Worth.</p>
+
+                    <h6 style="color: var(--neon-blue);" class="mt-3">📡 3. MARKET PULSE</h6>
+                    <p>The top banner shows <b>Nifty 50</b> and <b>Bank Nifty</b>. If they are green, the market is rising; if red, the market is falling. Use this before making any trade.</p>
+
+                    <h6 style="color: var(--neon-blue);" class="mt-3">🛡️ 4. RISK</h6>
+                    <p>Diversify across sectors. Never go all-in on one stock.</p>
+                </div>
+
+                <div id="rulebook-page-2" style="display: none;">
+                    <h6 style="color: var(--neon-yellow);">📈 5. USING THE CHARTS TAB</h6>
+                    <ul style="color: #ccc;">
+                        <li>Open <b>📈 CHARTS</b> to see mini trend charts for all assets.</li>
+                        <li>Click any mini chart to open a <b>7-day</b> detailed chart.</li>
+                        <li>Use <b>BUY</b> / <b>SELL</b> right from the Charts screen after selecting an asset.</li>
+                        <li><b style="color: var(--neon-green);">Uptrend:</b> line rising; momentum is positive.</li>
+                        <li><b style="color: var(--neon-red);">Downtrend:</b> line falling; avoid buying or sell to cut losses.</li>
+                    </ul>
+
+                    <hr style="border-color: #333;">
+
+                    <h6 style="color: var(--neon-yellow);" class="mt-3">🏆 6. LEADERBOARD</h6>
+                    <ul style="color: #ccc;">
+                        <li>🥇 Rank #1 = <b style="color: gold;">Market Maker</b> title.</li>
+                        <li>💎 See what top players are buying via Top Asset column.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="modal-footer border-0 d-flex gap-2">
+                <button id="rulebook-prev-btn" class="btn btn-outline-secondary" style="display:none; min-width:100px;" onclick="rulebookPage(1)">◀ PREV</button>
+                <button id="rulebook-next-btn" class="btn btn-glow-green flex-grow-1" onclick="rulebookPage(2)">NEXT PAGE ▶</button>
+                <button id="rulebook-close-btn" class="btn btn-outline-light flex-grow-1" style="display:none;" data-bs-dismiss="modal">✅ I UNDERSTAND</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Info -->
+<div class="modal fade" id="stockInfoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background: var(--bg-color); border: 1px solid #aaa; color: white;">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title" id="info-stock-name" style="color: var(--neon-blue); font-family: 'Orbitron';">Loading...</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3"><span class="badge bg-secondary" id="info-sector">Sector</span></div>
+                <p id="info-summary" style="font-size: 0.9em; color: #ccc;">Fetching company details...</p>
+                <hr style="border-color: #444;">
+                <div class="row text-center">
+                    <div class="col-4"><small class="text-muted d-block">Market Cap</small><b id="info-mcap" style="color: var(--neon-yellow);">...</b></div>
+                    <div class="col-4"><small class="text-muted d-block">52W High</small><b id="info-high" style="color: var(--neon-green);">...</b></div>
+                    <div class="col-4"><small class="text-muted d-block">52W Low</small><b id="info-low" style="color: var(--neon-red);">...</b></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+    const API_URL = "http://127.0.0.1:5000";
+
+// --- AUDIO SYSTEM ---
+const SFX = {
+    // A nice futuristic digital blip for buying
+    buy: new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'),
+    // A heavier tech sound for selling/closing
+    sell: new Audio('https://assets.mixkit.co/active_storage/sfx/2573/2573-preview.mp3'),
+    // A harsh buzz for errors or empty inputs
+    error: new Audio('https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3'),
+    // A subtle sweep for successful login/sync
+    success: new Audio('https://assets.mixkit.co/active_storage/sfx/2585/2585-preview.mp3')
+};
+
+// Lower the volume slightly so it isn't deafening
+Object.values(SFX).forEach(audio => audio.volume = 0.4);
+
+function playSound(type) {
+    if (SFX[type]) {
+        // Clone the node so rapid clicking plays overlapping sounds instead of restarting
+        const soundClone = SFX[type].cloneNode();
+        soundClone.volume = 0.4;
+        soundClone.play().catch(e => console.log("Audio play blocked by browser:", e));
+    }
+}
+
+    let marketPrices = {};
+    let previousPrices = {};
+    let refreshInterval = null;
+
+    let cachedHeadlines = [];
+    let lastNewsFetch = 0;
+    const NEWS_CACHE_MS = 3 * 60 * 1000;
+
+    let lastLeaderboardFetch = 0;
+    const LEADERBOARD_CACHE_MS = 30 * 1000;
+
+    const SECTORS = [
+        { name: "🏦 Banking & Finance", color: "#00f3ff", stocks: ["HDFCBANK.NS","ICICIBANK.NS","SBIN.NS","IDFCFIRSTB.NS"] },
+        { name: "💻 IT / Technology",   color: "#00ff9d", stocks: ["TCS.BO","INFY.BO","BHARTIARTL.NS"] },
+        { name: "⚡ Energy & Oil",       color: "#ffee00", stocks: ["RELIANCE.BO","ONGC.NS","HINDZINC.NS"] },
+        { name: "🛒 FMCG / Consumer",    color: "#ff9900", stocks: ["HINDUNILVR.NS","ITC.NS","ETERNAL.NS","OLAELEC.NS"] },
+        { name: "📈 Index / ETF",        color: "#cc88ff", stocks: ["NIFTYBEES.NS","SILVERBEES.NS"] },
+        { name: "🔌 Other",              color: "#aaaaaa", stocks: ["PWL.NS","BLS.NS","GROWW.NS"] }
+    ];
+
+    const BULLISH_WORDS = ["surge","surges","rally","gain","gains","rise","rises","jump","jumps","high","record","profit","growth","buy","bullish","upgrade","strong","beat","outperform","positive","boom","soar","soars","up ","upside","breakout","milestone"];
+    const BEARISH_WORDS = ["drop","drops","fall","falls","crash","loss","losses","decline","warn","warning","risk","sell","bearish","downgrade","weak","miss","cut","below","concern","volatile","down ","slump","pressure","trouble","fear","drag","slide","plunge"];
+
+    function getSentiment(text) {
+        const lower = text.toLowerCase();
+        const b = BULLISH_WORDS.filter(w => lower.includes(w)).length;
+        const r = BEARISH_WORDS.filter(w => lower.includes(w)).length;
+        return b > r ? "bullish" : r > b ? "bearish" : "neutral";
+    }
+
+    // ─── AUTH ───────────────────────────────────────
+    async function signup() {
+        const u = document.getElementById('username').value.trim();
+        const p = document.getElementById('password').value.trim();
+        if (!u || !p) return alert("Enter username and password");
+        try {
+            const res  = await fetch(`${API_URL}/signup`, {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({username:u, password:p})
+            });
+            const data = await res.json();
+            alert(data.message || data.error);
+        } catch(e) { alert("Signup failed. Is backend running?"); }
+    }
+
+    async function login() {
+        const u = document.getElementById('username').value.trim();
+        const p = document.getElementById('password').value.trim();
+        if (!u || !p) return alert("Enter username and password");
+        try {
+            const res  = await fetch(`${API_URL}/login`, {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({username:u, password:p})
+            });
+            const data = await res.json();
+         if (data.token) {
+            sessionStorage.setItem('token', data.token);
+            sessionStorage.setItem('username', u);
+            sessionStorage.setItem('market_mode', data.mode); // Save the mode
+            
+            // Configure the Welcome Modal based on Market Status
+            const titleBox = document.getElementById('market-status-title');
+            const textBox = document.getElementById('market-status-text');
+            const wrapperBox = document.getElementById('market-status-box');
+
+            if (data.mode === "DEMO") {
+                wrapperBox.style.borderLeftColor = "var(--neon-yellow)";
+                wrapperBox.style.backgroundColor = "rgba(255, 238, 0, 0.05)";
+                titleBox.style.color = "var(--neon-yellow)";
+                titleBox.innerText = "OFFLINE DEMO MODE ACTIVE";
+                textBox.innerText = "The Indian stock market is currently closed. Prices shown are simulated (+/- 3%) for testing purposes and are not real.";
+            } else {
+                wrapperBox.style.borderLeftColor = "var(--neon-green)";
+                wrapperBox.style.backgroundColor = "rgba(0, 255, 157, 0.05)";
+                titleBox.style.color = "var(--neon-green)";
+                titleBox.innerText = "LIVE MARKET CONNECTION ACTIVE";
+                textBox.innerText = "The Indian stock market is currently OPEN. Prices shown are real-time, live data fetched directly from the exchange.";
+            }
+           
+            showGameScreen();
+            new bootstrap.Modal(document.getElementById('welcomeModal')).show();
+        } else {
+            alert(data.error || 'Login failed');
+        }
+        } catch(e) { alert("Login failed"); }
+    }
+
+    function logout() { sessionStorage.clear(); location.reload(); }
+
+    function showGameScreen() {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('login-screen').classList.remove('d-flex');
+        document.getElementById('game-screen').style.display = 'block';
+        document.getElementById('user-display').innerText = "CMD: " + (sessionStorage.getItem('username') || "");
+
+        if (refreshInterval) clearInterval(refreshInterval);
+        refreshData();
+        fetchLeaderboard(true);
+        refreshInterval = setInterval(refreshData, 10000);
+    }
+
+// --- CORE REFRESH ---
+async function refreshData() {
+    const token = sessionStorage.getItem('token');
+    if (!token) return;
+
+    try {
+        const [resM, resU, resP] = await Promise.all([
+            fetch(`${API_URL}/get-market-status`),
+            fetch(`${API_URL}/my-portfolio`, { headers: { 'Authorization': `Bearer ${token}` } }),
+            fetch(`${API_URL}/market-pulse`)
+        ]);
+
+        if (resU.status === 401) return logout();
+
+        const dataM = await resM.json();
+        const dataU = await resU.json();
+        const dataP = await resP.json();
+
+        // ALWAYS update previous prices first if we have old data
+        if (marketPrices && Object.keys(marketPrices).length > 0) {
+            previousPrices = { ...marketPrices };
+        }
+        
+        // Then set the new prices
+        marketPrices = dataM.prices;
+
+        renderMarket();
+        renderPortfolio(dataU.portfolio, dataU.balance, dataU.realised_pnl);
+        renderPulseBanner(dataP);
+
+    } catch (e) {
+        console.error("Refresh error", e);
+    }
+}
+
+    // ─── MARKET PULSE BANNER ────────────────────────
+    function drawSparkline(canvasId, data, isGreen) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || !data || data.length < 2) return;
+
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        const min = Math.min(...data);
+        const max = Math.max(...data);
+        const range = max - min || 1;
+
+        const color = isGreen ? '#00ff9d' : '#ff0055';
+
+        ctx.clearRect(0, 0, W, H);
+
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, isGreen ? 'rgba(0,255,157,0.25)' : 'rgba(255,0,85,0.25)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+        const pts = data.map((v, i) => ({
+            x: (i / (data.length - 1)) * W,
+            y: H - ((v - min) / range) * (H - 6) - 3
+        }));
+
+        // fill
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, H);
+        pts.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length-1].x, H);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // stroke
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        pts.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // last dot
+        const last = pts[pts.length - 1];
+        ctx.beginPath();
+        ctx.arc(last.x, last.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    function renderPulseBanner(data) {
+        const indices = [
+            { key: 'NIFTY50',   priceId: 'nifty-price', changeId: 'nifty-change', chartId: 'nifty-chart', color: 'var(--neon-blue)' },
+            { key: 'BANKNIFTY', priceId: 'bank-price',  changeId: 'bank-change',  chartId: 'bank-chart',  color: 'var(--neon-yellow)' }
+        ];
+
+        indices.forEach(idx => {
+            const d = data[idx.key];
+            if (!d) return;
+
+            const isUp = d.change >= 0;
+            const arrow = isUp ? '▲' : '▼';
+            const clr = isUp ? 'var(--neon-green)' : 'var(--neon-red)';
+            const sign = isUp ? '+' : '';
+
+            document.getElementById(idx.priceId).innerText = '₹' + d.price.toLocaleString('en-IN', {minimumFractionDigits: 2});
+            document.getElementById(idx.priceId).style.color = idx.color;
+
+            document.getElementById(idx.changeId).innerHTML =
+                `<span style="color:${clr}">${arrow} ${sign}${d.change.toLocaleString('en-IN', {minimumFractionDigits: 2})} &nbsp; (${sign}${d.change_pct}%)</span>`;
+
+            drawSparkline(idx.chartId, d.sparkline, isUp);
+        });
+    }
+
+    // ─── LEADERBOARD ─────────────────────────────────
+    async function fetchLeaderboard(force = false) {
+        const now = Date.now();
+        if (!force && (now - lastLeaderboardFetch) < LEADERBOARD_CACHE_MS) return;
+
+        try {
+            const res = await fetch(`${API_URL}/leaderboard`);
+            if (res.ok) {
+                const data = await res.json();
+                renderLeaderboard(data.leaderboard);
+                lastLeaderboardFetch = now;
+            }
+        } catch(e) { console.error("Leaderboard error", e); }
+    }
+
+ // --- RENDER MARKET ---
+function renderMarket() {
+    const list = document.getElementById('market-list');
+    if (Object.keys(marketPrices).length === 0) return;
+
+    let html = '';
+    SECTORS.forEach(sector => {
+        const ss = sector.stocks.filter(s => marketPrices[s] !== undefined);
+        if (!ss.length) return;
+
+        html += `<div class="col-12 px-0">
+                    <div class="sector-header" style="border-left-color:${sector.color};color:${sector.color}">${sector.name}</div>
+                 </div>
+                 <div class="row mb-2">`;
+
+        ss.forEach(symbol => {
+            const price = marketPrices[symbol];
+            const name = symbol.split('.')[0];
+            const disp = price ? '₹' + price.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : 'Loading...';
+
+            let arrow = '<span style="color:gray;">—</span>';
+            // Default to white
+            let priceColorStyle = 'color: white;'; 
+
+            // Calculate trend and set colors for BOTH arrow and price
+            if (previousPrices[symbol] !== undefined && previousPrices[symbol] !== price) {
+                if (price > previousPrices[symbol]) {
+                    arrow = '<span style="color:var(--neon-green);">▲</span>';
+                    priceColorStyle = 'color: var(--neon-green); text-shadow: 0 0 8px rgba(0, 255, 157, 0.4);';
+                } else {
+                    arrow = '<span style="color:var(--neon-red);">▼</span>';
+                    priceColorStyle = 'color: var(--neon-red); text-shadow: 0 0 8px rgba(255, 0, 85, 0.4);';
+                }
+            } else if (previousPrices[symbol] === price) {
+                arrow = '<span style="color:gray;">—</span>';
+                priceColorStyle = 'color: white;';
+            }
+
+            const sectorTag = sector.name.split(' ').slice(1).join(' ') || sector.name;
+
+            html += `
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="card h-100 text-center p-3 stock-card" style="border:1px solid ${sector.color}33;">
+                    <div class="card-body">
+                        <div class="stock-sector-tag">${sectorTag}</div>
+                        <h4 class="card-title">${name} ${arrow}</h4>
+                        <!-- The price text color is now strictly hardcoded per tick -->
+                        <h2 class="my-3" style="${priceColorStyle}">${disp}</h2>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-glow-green w-50" onclick="buyStock('${symbol}')">BUY</button>
+                            <button class="btn btn-outline-secondary w-50 text-white" onclick="showStockInfo('${symbol}')">INFO</button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        });
+        html += `</div>`;
+    });
+    list.innerHTML = html;
+}
+   function renderPortfolio(portfolio, balance, realisedPnl) {
+    const list = document.getElementById('portfolio-list');
+    let totalStockValue = 0;
+    let unrealisedPnl = 0;
+
+    if (!portfolio || portfolio.length === 0) {
+        list.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">YOUR PORTFOLIO IS EMPTY. BUY STOCKS IN THE MARKET TAB.</td></tr>`;
+    } else {
+        let html = '';
+        portfolio.forEach(item => {
+            const ltp = marketPrices[item.symbol] || 0;
+            
+            // Calculate Totals
+            const totalInvested = item.avg_price * item.quantity;
+            const currentValue = ltp * item.quantity;
+            
+            totalStockValue += currentValue;
+            const pnl = currentValue - totalInvested;
+            unrealisedPnl += pnl;
+
+            const cls = pnl >= 0 ? 'profit' : 'loss';
+            const sign = pnl >= 0 ? '+' : '';
+
+            html += `<tr>
+                <td style="color:var(--neon-blue);font-weight:bold;vertical-align:middle;">${item.symbol.split('.')[0]}</td>
+                <td style="vertical-align:middle;font-size:1.1em;">${item.quantity}</td>
+                <td style="vertical-align:middle;">
+                    ₹${item.avg_price.toLocaleString('en-IN', {minimumFractionDigits: 2})}<br>
+                    <small style="color:#888;font-size:0.85em;">Total: ₹${totalInvested.toLocaleString('en-IN', {minimumFractionDigits: 2})}</small>
+                </td>
+                <td style="vertical-align:middle;">
+                    ₹${ltp.toLocaleString('en-IN', {minimumFractionDigits: 2})}<br>
+                    <small style="color:#888;font-size:0.85em;">Total: ₹${currentValue.toLocaleString('en-IN', {minimumFractionDigits: 2})}</small>
+                </td>
+                <td class="${cls}" style="vertical-align:middle;font-size:1.1em;">${sign}₹${pnl.toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                <td style="vertical-align:middle;">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-glow-green" onclick="buyStock('${item.symbol}')">BUY</button>
+                        <button class="btn btn-sm btn-glow-red" onclick="sellStock('${item.symbol}')">SELL</button>
+                    </div>
+                </td>
+            </tr>`;
+        });
+        list.innerHTML = html;
+    }
+
+    const netWorth = balance + totalStockValue;
+
+    const formatMoney = (val) => '₹' + Math.abs(val).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    const getPnlHtml = (val) => {
+        if (val > 0) return `<h3 style="color:var(--neon-green); margin:0;">+${formatMoney(val)}</h3>`;
+        if (val < 0) return `<h3 style="color:var(--neon-red); margin:0;">-${formatMoney(val)}</h3>`;
+        return `<h3 style="color:#777; margin:0;">₹0.00</h3>`;
+    };
+
+    document.getElementById('dash-networth').innerText = formatMoney(netWorth);
+    document.getElementById('dash-cash').innerText = formatMoney(balance);
+    document.getElementById('dash-realised').innerHTML = getPnlHtml(realisedPnl || 0);
+    document.getElementById('dash-unrealised').innerHTML = getPnlHtml(unrealisedPnl);
+}
+
+    function renderLeaderboard(leaderboardData) {
+        const list = document.getElementById('leaderboard-list');
+        const me = sessionStorage.getItem('username');
+
+        document.getElementById('leaderboard-time').innerText =
+            "Updated: " + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+        if (!leaderboardData || leaderboardData.length === 0) {
+            list.innerHTML = '<tr><td colspan="8" class="text-center text-muted">No data yet.</td></tr>';
+            return;
+        }
+
+        let html = '';
+        leaderboardData.forEach(p => {
+            const medal = p.rank===1?'🥇':p.rank===2?'🥈':p.rank===3?'🥉':'';
+            const isMe = p.username === me;
+            const gainCls = p.percent_gain > 0 ? 'profit' : p.percent_gain < 0 ? 'loss' : '';
+            const sign = p.percent_gain > 0 ? '+' : '';
+            const trend = p.percent_gain > 0 ? '📈' : p.percent_gain < 0 ? '📉' : '➡️';
+
+            html += `
+                <tr class="${isMe ? 'user-highlight' : ''}">
+                    <td style="font-weight:bold">#${p.rank} ${medal}</td>
+                    <td style="font-weight:bold">${p.username}${isMe?'<span class="you-indicator">◀ YOU</span>':''}</td>
+                    <td style="color:#bbb">${p.title}</td>
+                    <td>₹${p.net_worth.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                    <td class="${gainCls}">${sign}₹${p.total_gain.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                    <td class="${gainCls}">${sign}${p.percent_gain}% ${trend}</td>
+                    <td style="color:var(--neon-yellow)">${p.top_asset}</td>
+                    <td>${p.trades}</td>
+                </tr>`;
+        });
+
+        list.innerHTML = html;
+    }
+
+      // ─── TRADING ─────────────────────────────────────
+    async function buyStock(symbol) {
+    const qty = prompt(`Buy quantity for ${symbol.split('.')[0]}:`, 1);
+    if (!qty || isNaN(qty) || qty <= 0) {
+        playSound('error');
+        return;
+    }
+    
+    const token = sessionStorage.getItem('token');
+    try {
+        const res = await fetch(`${API_URL}/buy`, {
+            method:'POST', 
+            headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+            body: JSON.stringify({symbol, quantity: parseInt(qty)})
+        });
+        const data = await res.json();
+        
+        if(res.ok) {
+            playSound('buy');
+        } else {
+            playSound('error');
+        }
+        
+        refreshData(); 
+        setTimeout(() => alert(data.message || data.error), 50);
+    } catch(e) { 
+        playSound('error');
+        alert("Buy failed"); 
+    }
+}
+
+async function sellStock(symbol) {
+    const qty = prompt(`Sell quantity for ${symbol.split('.')[0]}:`, 1);
+    if (!qty || isNaN(qty) || qty <= 0) {
+        playSound('error');
+        return;
+    }
+    
+    const token = sessionStorage.getItem('token');
+    try {
+        const res = await fetch(`${API_URL}/sell`, {
+            method:'POST', 
+            headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+            body: JSON.stringify({symbol, quantity: parseInt(qty)})
+        });
+        const data = await res.json();
+        
+        if(res.ok) {
+            playSound('sell');
+        } else {
+            playSound('error');
+        }
+        
+        refreshData(); 
+        setTimeout(() => alert(data.message || data.error), 50);
+    } catch(e) { 
+        playSound('error');
+        alert("Sell failed"); 
+    }
+}
+
+    async function showStockInfo(symbol) {
+        document.getElementById('info-stock-name').innerText = symbol.split('.')[0] + " Data";
+        document.getElementById('info-sector').innerText = "Loading...";
+        document.getElementById('info-summary').innerText = "Fetching real-time company intelligence...";
+        new bootstrap.Modal(document.getElementById('stockInfoModal')).show();
+
+        try {
+            const res = await fetch(`${API_URL}/stock/info/${symbol}`);
+            const data = await res.json();
+            if (res.ok) {
+                document.getElementById('info-stock-name').innerText = data.name;
+                document.getElementById('info-sector').innerText = data.sector;
+                document.getElementById('info-summary').innerText = data.summary;
+                document.getElementById('info-mcap').innerText = data.market_cap;
+                document.getElementById('info-high').innerText = data.high_52;
+                document.getElementById('info-low').innerText = data.low_52;
+            } else {
+                document.getElementById('info-summary').innerText = "Data temporarily unavailable.";
+            }
+        } catch(e) {
+            document.getElementById('info-summary').innerText = "Failed to connect to satellite feed.";
+        }
+    }
+    // ─── TRADE HISTORY ───────────────────────────────
+    async function fetchTradeHistory() {
+        const token = sessionStorage.getItem('token');
+        if (!token) return;
+        
+        const list = document.getElementById('history-list');
+        // Clear list and show loading state (Added text-white)
+        list.innerHTML = '<tr><td colspan="6" class="text-center text-white py-4">⏳ Fetching logs...</td></tr>';
+
+        try {
+            const res = await fetch(`${API_URL}/trade-history`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            
+            // Clear the "Fetching logs..." message before rendering real data
+            list.innerHTML = '';
+
+            if (!data.history || data.history.length === 0) {
+                // Fixed: Added inline style for white text
+                list.innerHTML = '<tr><td colspan="6" class="text-center py-4" style="color: white; font-weight: bold;">No trades executed yet.</td></tr>';
+                return;
+            }
+
+            let html = '';
+            data.history.forEach(tx => {
+                // Simple Green/Red for Buy/Sell action only
+                const actionColor = tx.type === 'BUY' ? '#00ff00' : '#ff0000';
+                
+                const totalValue = tx.quantity * tx.price;
+                const formattedPrice = '₹' + tx.price.toLocaleString('en-IN', {minimumFractionDigits: 2});
+                const formattedTotal = '₹' + totalValue.toLocaleString('en-IN', {minimumFractionDigits: 2});
+                
+                const dateObj = new Date(tx.timestamp); 
+                const niceDate = dateObj.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+                html += `
+                    <tr>
+                        <td style="color:#ccc; padding-left: 15px;">${niceDate}</td>
+                        <td style="color:${actionColor}; font-weight:bold;">${tx.type}</td>
+                        <td style="color:white; font-weight:bold;">${tx.symbol.split('.')[0]}</td>
+                        <td style="color:white;">${tx.quantity}</td>
+                        <td style="color:white;">${formattedPrice}</td>
+                        <td style="color:#ddd;">${formattedTotal}</td>
+                    </tr>
+                `;
+            });
+            
+            list.innerHTML = html;
+        } catch(e) { 
+            // Fixed: Make error text distinct
+            list.innerHTML = '<tr><td colspan="6" class="text-center py-4" style="color: var(--neon-red); font-weight: bold;">Failed to load trade ledger.</td></tr>';
+        }
+    }
+    
+    
+
+    // ─── NEWS ────────────────────────────────────────
+    async function fetchLiveNews(force = false) {
+        const box = document.getElementById('news-feed-content');
+        const now = Date.now();
+
+        if (!force && cachedHeadlines.length > 0 && (now - lastNewsFetch) < NEWS_CACHE_MS) {
+            renderNewsFromCache(false);
+            return;
+        }
+
+        box.innerHTML = '<p class="text-center text-muted">⚡ Fetching live news...</p>';
+
+        try {
+            const res = await fetch(`${API_URL}/news`);
+            const data = await res.json();
+
+            if (!res.ok || !data.headlines || !data.headlines.length) {
+                box.innerHTML = '<p class="text-center text-warning">No news right now.</p>';
+                return;
+            }
+
+            const seen = new Set();
+            cachedHeadlines = data.headlines.filter(h => {
+                if (seen.has(h)) return false;
+                seen.add(h);
+                return true;
+            });
+
+            lastNewsFetch = now;
+            renderNewsFromCache(true);
+
+        } catch(e) {
+            box.innerHTML = '<p class="text-center text-danger">Failed to load news.</p>';
+        }
+    }
+
+        function renderNewsFromCache(isFresh) {
+        const box = document.getElementById('news-feed-content');
+        const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        
+        let html = isFresh 
+            ? `<div style="color:var(--neon-green);font-size:.75em;margin-bottom:10px;">✓ Live - ${time}</div>`
+            : `<div style="color:#555;font-size:.75em;margin-bottom:10px;">⌚ Cached ${Math.floor((Date.now()-lastNewsFetch)/60000)} min ago</div>`;
+
+        cachedHeadlines.forEach(h => {
+            let ticker = '';
+            let headline = h;
+            
+            // Look for the delimiter your backend uses (usually " | " or " - ")
+            // Assuming your backend uses " | " to separate ticker and headline:
+            if (h.includes(' | ')) {
+                const parts = h.split(' | ');
+                ticker = parts[0].trim().replace('.NS','').replace('.BO','');
+                headline = parts.slice(1).join(' | ').trim();
+            } else if (h.includes(' - ')) { // Fallback if backend uses dash
+                 const parts = h.split(' - ');
+                 // Only treat it as a ticker if the first part is short (e.g. "SBIN", not a full sentence)
+                 if(parts[0].length < 12 && !parts[0].includes(' ')) {
+                     ticker = parts[0].trim().replace('.NS','').replace('.BO','');
+                     headline = parts.slice(1).join(' - ').trim();
+                 }
+            }
+
+            const s = getSentiment(headline);
+            const badges = {
+                'bullish': '<span class="sentiment-badge badge-bullish">🟢 Bullish</span>',
+                'bearish': '<span class="sentiment-badge badge-bearish">🔴 Bearish</span>',
+                'neutral': '<span class="sentiment-badge badge-neutral">🟡 Neutral</span>'
+            };
+
+            html += `
+            <div class="news-item ${s}">
+                <div class="d-flex justify-content-between mb-1">
+                    ${ticker ? `<span class="news-ticker-tag">${ticker}</span>` : '<span></span>'}
+                    <span class="news-time">${time}</span>
+                </div>
+                ${badges[s]}
+                <span class="news-headline">${headline}</span>
+            </div>`;
+        });
+        box.innerHTML = html;
+    }
+
+    // ─── RULEBOOK PAGINATION ─────────────────────────
+    function rulebookPage(page) {
+        document.getElementById('rulebook-page-1').style.display = page===1 ? 'block' : 'none';
+        document.getElementById('rulebook-page-2').style.display = page===2 ? 'block' : 'none';
+        document.getElementById('page-indicator').innerText = `PAGE ${page} OF 2`;
+        document.getElementById('rulebook-prev-btn').style.display = page===1 ? 'none' : 'inline-block';
+        document.getElementById('rulebook-next-btn').style.display = page===1 ? 'inline-block' : 'none';
+        document.getElementById('rulebook-close-btn').style.display = page===2 ? 'inline-block' : 'none';
+    }
+    document.getElementById('rulebookModal').addEventListener('show.bs.modal', () => rulebookPage(1));
+
+    // ────────────────────────────────────────────────
+    // CHARTS TAB LOGIC (Mini charts + Big chart)
+    // ────────────────────────────────────────────────
+    let chartsTabLoaded = false;
+    let sparklineCache = null;
+    let selectedChartSymbol = null;
+    let bigChart = null;
+
+    function allSymbolsFromSectors() {
+        const s = new Set();
+        SECTORS.forEach(sec => (sec.stocks || []).forEach(sym => s.add(sym)));
+        return [...s];
+    }
+
+    async function openChartsTab(force = false) {
+        if (chartsTabLoaded && !force) return;
+
+        const grid = document.getElementById('charts-grid');
+        grid.innerHTML = `<div class="text-center text-muted py-4">Loading mini charts…</div>`;
+
+        const symbols = allSymbolsFromSectors();
+        sparklineCache = {};
+
+        try {
+            const promises = symbols.map(sym => fetch(`${API_URL}/stock/chart/${sym}`).then(r => r.json()).catch(() => null));
+            const results = await Promise.all(promises);
+            
+            symbols.forEach((sym, i) => {
+                if (results[i] && results[i].prices) {
+                    sparklineCache[sym] = results[i];
+                }
+            });
+        } catch (e) {
+            grid.innerHTML = `<div class="text-center text-danger py-4">Failed to load mini charts.</div>`;
+            return;
+        }
+
+        let html = '';
+
+        symbols.forEach(sym => {
+            const id = `mini_${sym.replaceAll('.', '_')}`;
+            const label = sym.split('.')[0];
+            
+            const dataObj = sparklineCache[sym];
+            let closes = [];
+            let isUp = true;
+
+            if (dataObj) {
+                closes = dataObj.prices || [];
+                isUp = !!dataObj.is_up; 
+            }
+            
+            const livePrice = marketPrices[sym] || (closes.length ? closes[closes.length - 1] : 0);
+            
+            const color = isUp ? 'var(--neon-green)' : 'var(--neon-red)';
+            const arrow = isUp ? '▲' : '▼';
+            const formattedPrice = '₹' + livePrice.toLocaleString('en-IN', {minimumFractionDigits: 2});
+
+            html += `
+                <div class="col-md-3 col-sm-6">
+                    <div class="chart-mini" onclick="selectMiniChart('${sym}')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div class="mini-name" style="margin:0;">${label}</div>
+                            <div style="color: ${color}; font-weight: bold; font-size: 0.85em;">
+                                ${arrow} ${formattedPrice}
+                            </div>
+                        </div>
+                        <canvas id="${id}" width="180" height="55"></canvas>
+                        <div class="mini-sub">Click to expand (7D)</div>
+                    </div>
+                </div>`;
+        });
+
+        grid.innerHTML = html;
+
+        symbols.forEach(sym => {
+            const dataObj = sparklineCache[sym];
+            if (!dataObj || !dataObj.prices || dataObj.prices.length < 2) return;
+            drawSparkline(`mini_${sym.replaceAll('.', '_')}`, dataObj.prices, !!dataObj.is_up);
+        });
+
+        chartsTabLoaded = true;
+        if (!selectedChartSymbol && symbols.length) selectMiniChart(symbols[0]);
+    }
+
+    function selectMiniChart(symbol) {
+        selectedChartSymbol = symbol;
+
+        const title = document.getElementById('bigchart-title');
+        const sub   = document.getElementById('bigchart-subtitle');
+        title.innerText = `${symbol.split('.')[0]} — Last 7 Days`;
+        sub.innerText = `Loading full chart…`;
+
+        const buyBtn  = document.getElementById('bigchart-buy');
+        const sellBtn = document.getElementById('bigchart-sell');
+        const infoBtn = document.getElementById('bigchart-info');
+
+        buyBtn.disabled = false;
+        sellBtn.disabled = false;
+        infoBtn.disabled = false;
+
+        buyBtn.onclick  = () => buyStock(symbol);
+        sellBtn.onclick = () => sellStock(symbol);
+        infoBtn.onclick = () => showStockInfo(symbol);
+
+        loadBigChart(symbol);
+    }
+
+    async function loadBigChart(symbol) {
+        const loadingEl = document.getElementById('bigchart-loading');
+        const canvasEl  = document.getElementById('bigchart-canvas');
+
+        loadingEl.style.display = 'block';
+        canvasEl.style.display  = 'none';
+        loadingEl.innerText = 'Loading full chart…';
+
+        try {
+            const res = await fetch(`${API_URL}/stock/chart/${symbol}`);
+            const data = await res.json();
+
+            if (!res.ok || !data.prices || data.prices.length < 2) {
+                loadingEl.innerText = 'Chart unavailable for this stock.';
+                return;
+            }
+
+            if (bigChart) { bigChart.destroy(); bigChart = null; }
+
+            const isUp = !!data.is_up;
+            const color = isUp ? '#00ff9d' : '#ff0055';
+            const sign = isUp ? '+' : '';
+            const arrow = isUp ? '▲' : '▼';
+
+            const livePrice = marketPrices[symbol] || data.prices[data.prices.length - 1];
+            const formattedPrice = '₹' + livePrice.toLocaleString('en-IN', {minimumFractionDigits: 2});
+
+            document.getElementById('bigchart-title').innerHTML = 
+                `${symbol.split('.')[0]} — Last 7 Days <span style="color: ${color}; font-size: 0.9em; margin-left: 10px;">${arrow} ${formattedPrice}</span>`;
+
+            document.getElementById('bigchart-subtitle').innerText =
+                `7D Change: ${sign}₹${data.change} (${sign}${data.change_pct}%)  |  High: ₹${data.high}  |  Low: ₹${data.low}`;
+
+            const ctx = canvasEl.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 200);
+            grad.addColorStop(0, isUp ? 'rgba(0,255,157,0.22)' : 'rgba(255,0,85,0.22)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+            bigChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.prices,
+                        borderColor: color,
+                        backgroundColor: grad,
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#111',
+                            borderColor: color,
+                            borderWidth: 1,
+                            displayColors: false,
+                            callbacks: {
+                                title: (items) => items[0].label,
+                                label: (c) => '  Close: ₹' + c.parsed.y.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#888', font: { size: 11 } }, grid: { color: '#111' } },
+                        y: {
+                            position: 'right',
+                            ticks: { color: '#aaa', font: { size: 11 }, callback: v => '₹' + v.toLocaleString('en-IN') },
+                            grid: { color: '#161616' }
+                        }
+                    }
+                }
+            });
+
+            loadingEl.style.display = 'none';
+            canvasEl.style.display = 'block';
+
+        } catch (e) {
+            loadingEl.innerText = 'Chart load failed. Check backend route /stock/chart/<symbol>.';
+        }
+    }
+
+    // ─── STARTUP ─────────────────────────────────────
+    window.onload = function() {
+        if (sessionStorage.getItem('token')) showGameScreen();
+    };
+</script>
+
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Warriors | ADMIN CONTROL</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #050505;
+            --card-bg: rgba(20, 20, 30, 0.9);
+            --neon-red: #ff0055;
+            --neon-green: #00ff9d;
+            --neon-blue: #00f3ff;
+            --neon-yellow: #ffee00;
+            --text-main: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Rajdhani', sans-serif;
+            padding: 50px;
+        }
+
+        h1 { font-family: 'Orbitron', sans-serif; color: var(--neon-red); text-align: center; margin-bottom: 40px; text-shadow: 0 0 10px var(--neon-red); }
+        .card { background: var(--card-bg); border: 1px solid var(--neon-red); box-shadow: 0 0 20px rgba(255, 0, 85, 0.2); margin-bottom: 30px; }
+        
+        .table { color: white; }
+        .table thead { color: var(--neon-red); border-bottom: 2px solid var(--neon-red); }
+        .table td { vertical-align: middle; border-color: #333; }
+
+        .btn-block { background-color: transparent; color: var(--neon-red); border: 1px solid var(--neon-red); font-weight: bold; }
+        .btn-block:hover { background-color: var(--neon-red); color: white; }
+
+        .btn-unblock { background-color: transparent; color: var(--neon-green); border: 1px solid var(--neon-green); font-weight: bold; }
+        .btn-unblock:hover { background-color: var(--neon-green); color: black; }
+        
+        .btn-reset { background-color: transparent; color: var(--neon-blue); border: 1px solid var(--neon-blue); font-weight: bold; }
+        .btn-reset:hover { background-color: var(--neon-blue); color: black; }
+
+        .btn-delete { background-color: var(--neon-red); color: white; border: none; font-weight: bold; }
+        .btn-delete:hover { background-color: #cc0044; color: white; }
+        
+        .profit { color: var(--neon-green); font-weight: bold; }
+        .loss { color: var(--neon-red); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>ADMIN DASHBOARD</h1>
+
+    <div class="container">
+        
+        <!-- INJECT FUNDS TOOL -->
+        <div class="card p-4">
+            <h4 class="mb-3" style="color: var(--neon-green); font-family: 'Orbitron', sans-serif;">💰 FUND INJECTION / PENALTY</h4>
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4"><input type="text" id="fund-username" class="form-control bg-dark text-white border-secondary" placeholder="Target Username"></div>
+                <div class="col-md-4"><input type="number" id="fund-amount" class="form-control bg-dark text-white border-secondary" placeholder="Amount (e.g. 5000 or -5000)"></div>
+                <div class="col-md-4"><button class="btn btn-outline-success w-100 fw-bold" onclick="modifyFunds()">EXECUTE TRANSFER</button></div>
+            </div>
+            <small class="text-muted mt-2">To penalize a player, enter a negative amount (e.g., -10000).</small>
+        </div>
+
+        <!-- NEW: LEADERBOARD -->
+        <div class="card p-4" style="border-color: var(--neon-yellow); box-shadow: 0 0 20px rgba(255, 238, 0, 0.1);">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 style="color: var(--neon-yellow); margin: 0; font-family: 'Orbitron', sans-serif;">🏆 LIVE LEADERBOARD</h3>
+                <button class="btn btn-sm btn-outline-warning" onclick="fetchAdminLeaderboard()">REFRESH ↻</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead style="color: var(--neon-yellow); border-color: var(--neon-yellow);">
+                        <tr>
+                            <th>RANK</th>
+                            <th>USERNAME</th>
+                            <th>NET WORTH</th>
+                            <th>P&L</th>
+                            <th>TOP ASSET</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-leaderboard">
+                        <tr><td colspan="5" class="text-center text-muted py-3">Fetching leaderboard data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- USER MANAGEMENT -->
+        <div class="card p-4">
+            <h3 class="mb-4 text-center">USER MANAGEMENT</h3>
+            <button class="btn btn-outline-light mb-3 w-25" onclick="fetchUsers()">REFRESH LIST ↻</button>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>USERNAME</th><th>BALANCE (₹)</th><th>STATUS</th><th class="text-end">ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-list">
+                        <tr><td colspan="5" class="text-center text-muted py-4">Fetching database...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:5000";
+
+        async function fetchUsers() {
+            try {
+                const res = await fetch(`${API_URL}/admin/users`);
+                const users = await res.json();
+                renderUsers(users);
+            } catch (e) { alert("Failed to connect to Admin API. Is backend running?"); }
+        }
+
+        function renderUsers(users) {
+            const list = document.getElementById('user-list');
+            list.innerHTML = '';
+            if (users.length === 0) { list.innerHTML = '<tr><td colspan="5" class="text-center">No users found.</td></tr>'; return; }
+
+            users.forEach(user => {
+                const isBlocked = user.blocked;
+                const status = isBlocked ? '<span class="badge bg-danger">SUSPENDED</span>' : '<span class="badge bg-success">ACTIVE</span>';
+                const blockBtn = isBlocked ? `<button class="btn btn-sm btn-unblock" onclick="adminAction('unblock', '${user.username}')">UNBLOCK</button>` : `<button class="btn btn-sm btn-block" onclick="adminAction('block', '${user.username}')">BLOCK</button>`;
+                const resetBtn = `<button class="btn btn-sm btn-reset mx-1" onclick="adminAction('reset', '${user.username}')">HARD RESET</button>`;
+                const deleteBtn = `<button class="btn btn-sm btn-delete" onclick="deleteUser('${user.username}')">DELETE</button>`;
+
+                list.innerHTML += `
+                    <tr>
+                        <td>${user.id}</td>
+                        <td style="font-weight: bold; font-size: 1.1em; ${isBlocked ? 'text-decoration: line-through; color: #777;' : ''}">${user.username}</td>
+                        <td>₹${user.balance.toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                        <td>${status}</td>
+                        <td class="text-end">${blockBtn}${resetBtn}${deleteBtn}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function fetchAdminLeaderboard() {
+            try {
+                const res = await fetch(`${API_URL}/leaderboard`);
+                const data = await res.json();
+                const list = document.getElementById('admin-leaderboard');
+                list.innerHTML = '';
+
+                if (!data.leaderboard || data.leaderboard.length === 0) {
+                    list.innerHTML = '<tr><td colspan="5" class="text-center">No data available.</td></tr>';
+                    return;
+                }
+
+                data.leaderboard.forEach(player => {
+                    const gainClass = player.percent_gain > 0 ? 'profit' : (player.percent_gain < 0 ? 'loss' : '');
+                    const sign = player.percent_gain > 0 ? '+' : '';
+                    
+                    list.innerHTML += `
+                        <tr>
+                            <td style="font-weight: bold;">#${player.rank}</td>
+                            <td style="font-weight: bold; color: var(--neon-blue);">${player.username}</td>
+                            <td>₹${player.net_worth.toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                            <td class="${gainClass}">${sign}₹${player.total_gain.toLocaleString('en-IN')} (${sign}${player.percent_gain}%)</td>
+                            <td>${player.top_asset}</td>
+                        </tr>
+                    `;
+                });
+            } catch (e) { console.error("Leaderboard load failed."); }
+        }
+
+        async function adminAction(action, username) {
+            if (action === 'reset' && !confirm(`⚠️ WARNING: Wipes all stocks for ${username}. Proceed?`)) return;
+            if (['block', 'unblock'].includes(action)) { if(!confirm(`Are you sure you want to ${action.toUpperCase()} user: ${username}?`)) return; }
+            try {
+                const res = await fetch(`${API_URL}/admin/${action}/${username}`, { method: 'POST' });
+                const data = await res.json();
+                alert(data.message || data.error);
+                fetchUsers();
+                fetchAdminLeaderboard();
+            } catch (e) { alert("Action Failed."); }
+        }
+
+        async function deleteUser(username) {
+            if (!confirm(`💀 CRITICAL WARNING: DELETE ${username}? CANNOT BE UNDONE.`)) return;
+            try {
+                const res = await fetch(`${API_URL}/admin/delete/${username}`, { method: 'DELETE' });
+                const data = await res.json();
+                alert(data.message || data.error);
+                fetchUsers();
+                fetchAdminLeaderboard();
+            } catch (e) { alert("Delete Failed."); }
+        }
+
+        async function modifyFunds() {
+            const username = document.getElementById('fund-username').value.trim();
+            const amount = document.getElementById('fund-amount').value;
+            if (!username || !amount) return alert("Please enter both a username and an amount.");
+            try {
+                const res = await fetch(`${API_URL}/admin/add-funds`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ username, amount: parseFloat(amount) }) });
+                const data = await res.json();
+                alert(data.message || data.error);
+                if(res.ok) { document.getElementById('fund-username').value = ''; document.getElementById('fund-amount').value = ''; }
+                fetchUsers();
+                fetchAdminLeaderboard();
+            } catch (e) { alert("Fund transfer failed."); }
+        }
+
+        window.onload = function() {
+            fetchUsers();
+            fetchAdminLeaderboard();
+        };
+    </script>
+</body>
+</html>
